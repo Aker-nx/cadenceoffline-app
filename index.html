@@ -286,43 +286,11 @@ body.drag::after{animation:pop .25s ease}
 .dd.open .dbody{grid-template-rows:1fr}
 .dbody>div{overflow:hidden;min-height:0;padding:0 20px;opacity:0;visibility:hidden;transition:opacity .3s,padding .35s,visibility 0s .35s}
 .dd.open .dbody>div{opacity:1;visibility:visible;padding:0 20px 20px;transition:opacity .3s,padding .35s,visibility 0s}
-
-/* ---------- mixer ---------- */
-.mix{display:grid;gap:14px;grid-template-columns:1fr;animation:rise .4s cubic-bezier(.2,.8,.2,1)}
-@media (min-width:1000px){.mix{grid-template-columns:1fr 290px 1fr;align-items:start}}
-.mxd,.mxc{background:var(--raise);border:1px solid var(--line);border-radius:18px;padding:16px;display:grid;gap:10px}
-.mxh{display:flex;gap:12px;align-items:center}
-.mxk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--accent);color:#06101f;font-weight:800;flex:none}
-.mxh .cov{width:48px;height:48px;border-radius:10px;background-size:cover;background-position:center;display:grid;place-items:center;flex:none;background-color:var(--line)}
-.mxh .cov svg{width:22px;height:22px}
-.mxt{min-width:0;flex:1;display:grid}
-.mxt b,.mxt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mxt span{color:var(--mute);font-size:13px}
-.mxs{display:flex;gap:8px;align-items:center;font-variant-numeric:tabular-nums;font-size:12px;color:var(--mute)}
-.mxs input{flex:1;min-width:0}
-.mxm{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.mxm i{display:block;height:100%;width:0;background:var(--accent);transition:width .06s linear}
-.mxb{display:flex;gap:8px;flex-wrap:wrap}
-.mxx{display:flex;gap:10px;align-items:center;font-weight:700}
-.mxx input{flex:1;min-width:0}
-.mxn{color:var(--mute);font-size:13px;line-height:1.5;margin:0}
-.mxp{position:fixed;inset:0;background:rgba(2,5,12,.6);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);z-index:70;display:grid;place-items:center;animation:fadein .2s}
-.mxp[hidden]{display:none}
-.mxp>div{background:var(--raise);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(460px,92vw);max-height:80vh;display:grid;gap:10px;grid-template-rows:auto minmax(0,1fr);animation:pop .25s cubic-bezier(.2,.8,.2,1)}
-.mxph{display:flex;gap:8px}
-.mxph input{flex:1;min-width:0;background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit}
-.mxl{overflow:auto;display:grid;align-content:start;gap:2px}
-.mxi{display:grid;text-align:left;padding:10px 12px;border-radius:10px;gap:2px}
-.mxi:hover{background:rgba(255,255,255,.07)}
-.mxi span{color:var(--mute);font-size:13px}
-.mix .amr{grid-template-columns:62px 1fr 64px;gap:8px}
-@media(max-width:560px){.mix .amr{grid-template-columns:1fr 60px}.mix .amr span{grid-column:1/3}}
-.mix .btn{padding:8px 12px;font-size:14px}
 </style>
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v17</small></div>
+ <div class="brand">Cadence <small>v16</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -331,7 +299,6 @@ body.drag::after{animation:pop .25s ease}
  <button class="nav" data-v="playlists"><i data-ic="list"></i><span>Playlists</span></button>
  <button class="nav" data-v="discover" id="navdisc" hidden><i data-ic="globe"></i><span>Discover</span></button>
  <button class="nav" data-v="audio"><i data-ic="vol"></i><span>Audio mod</span></button>
- <button class="nav" data-v="mix"><i data-ic="sliders"></i><span>Mixer</span></button>
  <button class="nav" data-v="spotify"><i data-ic="globe"></i><span>Spotify</span></button>
  <div class="sec"><span>Your playlists</span></div>
  <div id="lists"></div>
@@ -562,7 +529,7 @@ const covers=new Map();
 const coverUrl=t=>{if(!t.cover)return'';if(!covers.has(t.id))covers.set(t.id,URL.createObjectURL(t.cover));return covers.get(t.id)};
 const bg=t=>t.cover?`background-image:url(${coverUrl(t)})`:'';
 
-const TITLES={songs:'Songs',albums:'Albums',artists:'Artists',fav:'Favorites',home:'Home',playlists:'Playlists',settings:'Settings',discover:'Discover',audio:'Audio mod',mix:'Mixer',spotify:'Spotify'};
+const TITLES={songs:'Songs',albums:'Albums',artists:'Artists',fav:'Favorites',home:'Home',playlists:'Playlists',settings:'Settings',discover:'Discover',audio:'Audio mod',spotify:'Spotify'};
 let q='',sort=ls('sort')||'added',vis=[];
 let view=(()=>{const d={t:'home',k:null},v=ls('view');if(!v||!TITLES[v.t]&&v.t!=='list')return d;if(v.t==='list')return lists.some(l=>l.id===v.k)?v:d;if(v.k==null)return v;if(v.t!=='albums'&&v.t!=='artists')return d;return [...tracks.values()].some(t=>t[v.t==='albums'?'album':'artist']===v.k)?v:d})();
 $('#sort').value=sort;
@@ -685,10 +652,6 @@ async function play(id,list,auto=true,up=false){
   if(tok!==ptok)return;
   nu=URL.createObjectURL(typed(raw,tracks.get(id).key.split('|')[0]));
  }
- const hand=xfs.on&&xfs.id===id&&xfEl&&!xfEl.paused;
- if(hand){xfs.hand=true;xfs.wait=true;const g=amCtx.currentTime;amN.gA.gain.cancelScheduledValues(g);amN.gA.gain.setValueAtTime(0,g);setTimeout(()=>{if(xfs.wait&&tok===ptok){xfAbort();au.play().catch(()=>{})}},5000)}
- else{xfAbort();xfReset()}
- if(radioNext===id)radioNext=null;
  if(objUrl)URL.revokeObjectURL(objUrl);
  objUrl=nu;au.src=objUrl;cur=tracks.get(id);
  playedRecent.push(id);if(playedRecent.length>300)playedRecent.shift();
@@ -697,7 +660,7 @@ async function play(id,list,auto=true,up=false){
  if(auto)au.play().catch(()=>{au.addEventListener('canplay',()=>{if(tok===ptok)au.play().catch(()=>{})},{once:true})});
  setTimeout(()=>{if(tok===ptok)prefetch(tok).catch(()=>{})},300);
 }
-let pre=null,nextPick=-1,shufSeen=new Set(),radioNext=null;
+let pre=null,nextPick=-1,shufSeen=new Set();
 function pickRand(){
  if(cur)shufSeen.add(cur.id);
  const c=[];for(let i=0;i<queue.length;i++)if(i!==qi&&!shufSeen.has(queue[i]))c.push(i);
@@ -715,13 +678,13 @@ function peek(){
 }
 let pf=false;
 async function prefetch(tok){
- const id=peek()||((AUTO.v||shuffle)&&XF.on&&repeat!==2?(radioNext=radioNext||autoPick(!shuffle)):null);if(!id||!tracks.has(id)||(pre&&pre.id===id)||pf)return;
+ const id=peek();if(!id||!tracks.has(id)||(pre&&pre.id===id)||pf)return;
  pf=true;
  try{
   const raw=await req(st('blobs').get(id));if(!raw||tok!==ptok)return;
   const nu=URL.createObjectURL(typed(raw,tracks.get(id).key.split('|')[0]));
   if(pre)URL.revokeObjectURL(pre.url);
-  pre={id,url:nu};if(XF.on)loadEnv(id);
+  pre={id,url:nu};
  }finally{pf=false}
 }
 au.addEventListener('timeupdate',()=>{if(cur&&au.duration&&au.duration-au.currentTime<25&&!(pre&&pre.id===peek()))prefetch(ptok).catch(()=>{})});
@@ -750,7 +713,7 @@ function autoPick(smart){
 // queue ran out: keep going with random songs (shuffle) or songs it thinks fit (autoplay)
 function radio(){
  if(!AUTO.v&&!shuffle)return false;
- const id=radioNext&&tracks.has(radioNext)?radioNext:autoPick(!shuffle);radioNext=null;if(!id)return false;
+ const id=autoPick(!shuffle);if(!id)return false;
  queue.push(id);if(queue.length>300)queue.splice(0,100);
  qi=queue.length-1;ctxName='autoplay';hist=[];shufSeen=new Set();nextPick=-1;
  play(id,null,true,true);return true;
@@ -942,7 +905,7 @@ addEventListener('drop',async e=>{
 const np=$('#np');
 let lyr={sync:false,lines:[]},lyi=-1;
 let lastSave=0,resumeAt=0;
-function applyResume(){if(xfs.wait&&xfEl){try{au.currentTime=Math.max(0,xfEl.currentTime+xfs.lat)}catch{}return}if(!resumeAt)return;const t=resumeAt;try{au.currentTime=t}catch{}if(Math.abs((au.currentTime||0)-t)<1.5)resumeAt=0}
+function applyResume(){if(!resumeAt)return;const t=resumeAt;try{au.currentTime=t}catch{}if(Math.abs((au.currentTime||0)-t)<1.5)resumeAt=0}
 function saveSession(){lastSave=Date.now();if(!cur)return;ls('session',{cur:cur.id,time:resumeAt||au.currentTime||0,queue,qi,upnext,ctx:ctxName})}
 const refreshQ=()=>{saveSession();if(np.classList.contains('open'))renderQueue()};
 au.addEventListener('timeupdate',()=>{if(Date.now()-lastSave>2000)saveSession()});
@@ -1097,7 +1060,7 @@ $('#que').onclick=e=>{
  else if(a==='ctx')play(el.dataset.id);
  saveSession();renderQueue();
 };
-const SPECIAL=['home','playlists','settings','discover','audio','mix','spotify'];
+const SPECIAL=['home','playlists','settings','discover','audio','spotify'];
 const ONL={v:ls('online')};
 const AUTO={v:ls('autoplay')!==false};
 const DDS=ls('dd')||{};
@@ -1142,10 +1105,10 @@ function specialHeader(){
  const v=view.t;
  $('#title').textContent=TITLES[v];
  for(const s of ['#back','#lren','#ldel','#playall','#sort'])$(s).hidden=true;
- $('#q').hidden=v!=='discover';$('#add').hidden=v==='settings'||v==='discover'||v==='audio'||v==='spotify'||v==='mix';$('#splink').hidden=v!=='discover';$('#newpl').hidden=v!=='playlists';
- $('#meta').textContent=v==='home'?`${tracks.size} song${tracks.size===1?'':'s'}`:v==='discover'?'Free and legal music from the Internet Archive':v==='audio'?'Shape the sound of everything you play':v==='mix'?'Mix two songs with EQ, filter, tempo and a crossfader':v==='spotify'?'Play Spotify links with Spotify\u2019s own player':'';
+ $('#q').hidden=v!=='discover';$('#add').hidden=v==='settings'||v==='discover'||v==='audio'||v==='spotify';$('#splink').hidden=v!=='discover';$('#newpl').hidden=v!=='playlists';
+ $('#meta').textContent=v==='home'?`${tracks.size} song${tracks.size===1?'':'s'}`:v==='discover'?'Free and legal music from the Internet Archive':v==='audio'?'Shape the sound of everything you play':v==='spotify'?'Play Spotify links with Spotify\u2019s own player':'';
 }
-function renderSpecial(){({home:renderHome,playlists:renderPlaylists,settings:renderSettings,discover:renderDiscover,audio:renderAudio,mix:renderMix,spotify:renderSpotify})[view.t]()}
+function renderSpecial(){({home:renderHome,playlists:renderPlaylists,settings:renderSettings,discover:renderDiscover,audio:renderAudio,spotify:renderSpotify})[view.t]()}
 
 function shelves(){
  const T=[...tracks.values()],song=t=>({k:'song',id:t.id,title:t.title,sub:t.artist,t}),out=[];
@@ -1183,14 +1146,7 @@ function renderSettings(){
 <div class="cols"><div><h3>Top songs</h3>${list(agg(t=>t.title+' \u2014 '+t.artist))}</div><div><h3>Top artists</h3>${list(agg(t=>t.artist))}</div><div><h3>Top albums</h3>${list(agg(t=>t.album))}</div><div><h3>Top genres</h3>${list(agg(t=>t.genre||'Unknown'))}</div>
 <div><h3>Time of day</h3><div class="hrs">${S.hour.map((v,h)=>`<i style="--h:${v/mx*100}" title="${h}:00"></i>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between;margin-top:6px"><span>12am</span><span>12pm</span><span>11pm</span></div></div>
 <div><h3>Last 7 days</h3><div class="hrs">${days.map(([n,v])=>`<i style="--h:${v/dm*100}" title="${n}: ${hm(v/1000)}"></i>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between;margin-top:6px">${days.map(d=>`<span>${d[0]}</span>`).join('')}</div></div></div>
-<div class="lyact"><button class="btn" data-s="reset">Clear listening history</button></div>`,true)+dd('play','Playback',`<label class="sw"><input type="checkbox" id="auto"${AUTO.v?' checked':''}><span></span>Autoplay when the queue ends</label><p>When nothing is left in your queue, Cadence keeps going with songs you’re likely to want: the same artist, album or genre, plus favorites and the ones you play most.</p><p>With shuffle on, it picks random songs from your whole library instead.</p>
-<label class="sw" style="margin-top:14px"><input type="checkbox" id="xfon"${XF.on?' checked':''}><span></span>Auto-mix songs (crossfade)</label>
-<p>Blends the end of each song into the start of the next, skips silence at the joins, and never leaves a gap. It uses the sound engine, which can stop music when the screen locks on some phones. Turn it off if that happens.</p>
-<label class="amr"><span>Mix length</span><input type="range" id="xft" min="1" max="12" step="1" value="${XF.t}" style="--p:${(XF.t-1)/11*100}%"><em>${XF.t} s</em></label>
-<label class="sw" style="margin-top:14px"><input type="checkbox" id="keep"${KEEP.v?' checked':''}><span></span>Keep media controls when paused</label>
-<p>Plays silence while you’re paused so the lock-screen or notification player stays and Play works without opening Cadence again.</p>
-<label class="sw" style="margin-top:14px"><input type="checkbox" id="agg"${AGG.on?' checked':''}><span></span>Aggressive mode</label>
-<p>Takes the audio back whenever another app or tab interrupts it, keeps retrying, and holds the audio session and controls. Phones and browsers have the final say, so it can’t force other apps to be silent.</p>`,true)+dd('online','Online',`<label class="sw"><input type="checkbox" id="onl"${ONL.v?' checked':''}><span></span>Online features</label><p>Adds Discover, a browser for free, legal music from the Internet Archive that you can save to your library, and online lyrics lookup. Everything else keeps working offline.</p>`,false)+bgCard()+dd('data','Your data',`<p>Everything lives on this device. Download a copy any time, and use Import backup to restore from a Cadence .zip (songs, photos and info) or .json (playlists, favorites, play counts and lyrics for songs you already have).</p><div class="lyact"><button class="btn pri" data-s="json">Backup (JSON)</button><button class="btn" data-s="zip">Songs, photos and backup (.zip)</button><button class="btn" data-s="rescan">Refresh song info</button><button class="btn pri" data-s="import">Import backup</button></div>`,false);
+<div class="lyact"><button class="btn" data-s="reset">Clear listening history</button></div>`,true)+dd('play','Playback',`<label class="sw"><input type="checkbox" id="auto"${AUTO.v?' checked':''}><span></span>Autoplay when the queue ends</label><p>When nothing is left in your queue, Cadence keeps going with songs you’re likely to want: the same artist, album or genre, plus favorites and the ones you play most.</p><p>With shuffle on, it picks random songs from your whole library instead.</p>`,true)+dd('online','Online',`<label class="sw"><input type="checkbox" id="onl"${ONL.v?' checked':''}><span></span>Online features</label><p>Adds Discover, a browser for free, legal music from the Internet Archive that you can save to your library, and online lyrics lookup. Everything else keeps working offline.</p>`,false)+bgCard()+dd('data','Your data',`<p>Everything lives on this device. Download a copy any time, and use Import backup to restore from a Cadence .zip (songs, photos and info) or .json (playlists, favorites, play counts and lyrics for songs you already have).</p><div class="lyact"><button class="btn pri" data-s="json">Backup (JSON)</button><button class="btn" data-s="zip">Songs, photos and backup (.zip)</button><button class="btn" data-s="rescan">Refresh song info</button><button class="btn pri" data-s="import">Import backup</button></div>`,false);
 }
 
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -1299,12 +1255,7 @@ function renderDiscover(){
  b.innerHTML=DS.items===null?wait:DS.items.length?`<div class="grid">${DS.items.map(i=>`<button class="card" data-d="open:${esc(i.identifier)}"><div class="cov" style="background-image:url(https://archive.org/services/img/${esc(i.identifier)})"></div><b>${esc(i.title||i.identifier)}</b><span>${esc([].concat(i.creator||'')[0])}</span></button>`).join('')}</div>`:'<div class="empty"><div>No results</div></div>';
 }
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&view.t==='discover')dsSearch($('#q').value)});
-$('#body').addEventListener('change',e=>{if(e.target.id==='onl')setOnline(e.target.checked);else if(e.target.id==='auto'){AUTO.v=e.target.checked;ls('autoplay',AUTO.v);toast(AUTO.v?'Autoplay on':'Autoplay off')}
- else if(e.target.id==='xfon'){XF.on=e.target.checked;ls('xf',XF);if(XF.on)amApply();toast(XF.on?'Auto-mix on':'Auto-mix off')}
- else if(e.target.id==='keep'){KEEP.v=e.target.checked;ls('keep',KEEP.v);kaSync();toast(KEEP.v?'Controls will stay when paused':'Controls may disappear when paused')}
- else if(e.target.id==='agg'){AGG.on=e.target.checked;ls('agg',AGG.on);kaSync();if(AGG.on)aggPoke();toast(AGG.on?'Aggressive mode on':'Aggressive mode off')}
-});
-$('#body').addEventListener('input',e=>{if(e.target.id==='xft'){fill(e.target);XF.t=+e.target.value;ls('xf',XF);e.target.nextElementSibling.textContent=XF.t+' s'}});
+$('#body').addEventListener('change',e=>{if(e.target.id==='onl')setOnline(e.target.checked);else if(e.target.id==='auto'){AUTO.v=e.target.checked;ls('autoplay',AUTO.v);toast(AUTO.v?'Autoplay on':'Autoplay off')}});
 $('#body').addEventListener('click',async e=>{
  const c=e.target.closest('[data-hk]');
  if(c){
@@ -1348,20 +1299,16 @@ $('#fp').onchange=async e=>{
 const AMF=[60,230,910,3600,14000],AMN=['60 Hz','230 Hz','910 Hz','3.6 kHz','14 kHz'];
 const AMP={'Flat':[0,0,0,0,0,0],'Bass boost':[6,5,1,0,0,3],'Treble boost':[0,0,0,3,6,0],'Vocal':[-2,-1,3,4,1,0],'Rock':[4,2,-2,2,4,1],'Pop':[-1,2,4,1,-1,0],'Electronic':[5,3,0,2,4,2],'Late night':[2,1,0,-1,-2,-1]};
 const AM=Object.assign({on:true,pre:0,bands:[0,0,0,0,0],bass:0,speed:1,keep:true,limit:false,preset:'Flat'},ls('am')||{});
-let amCtx=null,amN=null,xfEl=null;
+let amCtx=null,amN=null;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
-const XF=Object.assign({on:false,t:6},ls('xf')||{});
-const amEngine=()=>ls('amengine')===true||XF.on;
-const amActive=()=>XF.on||(AM.on&&(AM.pre||AM.bass||AM.limit||AM.bands.some(x=>x)));
+const amEngine=()=>ls('amengine')===true;
+const amActive=()=>AM.on&&(AM.pre||AM.bass||AM.limit||AM.bands.some(x=>x));
 function amInit(){
  if(amCtx)return true;
  if(!amEngine())return false;
  try{
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
-  const c=new C(),src=c.createMediaElementSource(au),mixIn=c.createGain(),gA=c.createGain(),gB=c.createGain();
-  src.connect(gA);gA.connect(mixIn);
-  xfEl=new Audio();xfEl.preload='auto';xfEl.setAttribute('playsinline','');xfEl.style.display='none';document.body.appendChild(xfEl);
-  const xs=c.createMediaElementSource(xfEl);xs.connect(gB);gB.connect(mixIn);gB.gain.value=0;
+  const c=new C(),src=c.createMediaElementSource(au);
   // each EQ stage is doubled so a 48 dB boost is two 24 dB filters (browsers cap a single filter's gain)
   const mkBand=(f,i)=>{const n=c.createBiquadFilter();n.type=i===0?'lowshelf':i===AMF.length-1?'highshelf':'peaking';n.frequency.value=f;n.Q.value=1;return n};
   const bandF=AMF.map(mkBand),bandG=AMF.map(mkBand);
@@ -1369,9 +1316,9 @@ function amInit(){
   const bass=mkBass(),bass2=mkBass();
   const pre=c.createGain(),lim=c.createDynamicsCompressor(),safe=c.createDynamicsCompressor();
   safe.attack.value=.003;safe.release.value=.15;safe.knee.value=0;safe.ratio.value=1;safe.threshold.value=0;
-  let n=mixIn;for(const x of [pre,bass,bass2,...bandF.flatMap((f,i)=>[f,bandG[i]])]){n.connect(x);n=x}
+  let n=src;for(const x of [pre,bass,bass2,...bandF.flatMap((f,i)=>[f,bandG[i]])]){n.connect(x);n=x}
   n.connect(lim);lim.connect(safe);safe.connect(c.destination);
-  amCtx=c;amN={bandF,bandG,bass,bass2,pre,lim,safe,gA,gB};c.onstatechange=()=>{if(c.state!=='running'&&!au.paused)c.resume().catch(()=>{})};return true;
+  amCtx=c;amN={bandF,bandG,bass,bass2,pre,lim,safe};c.onstatechange=()=>{if(c.state!=='running'&&!au.paused)c.resume().catch(()=>{})};return true;
  }catch{amCtx=null;return false}
 }
 function amApply(noInit){
@@ -1443,61 +1390,6 @@ for(const ev of ['click','touchend','keydown'])addEventListener(ev,()=>{
 },{capture:true,passive:true});
 
 
-/* ---------- Auto-mix (crossfade) ---------- */
-const MX={ctx:null,master:null,d:{},cf:.5,curve:'eq',len:8,stop:true,root:null,mixTm:0};
-const xfs={on:false,id:null,endAt:0,lat:.08,hand:false,wait:false};
-const CIN=Float32Array.from({length:48},(_,i)=>Math.sin(i/47*Math.PI/2)),COUT=Float32Array.from({length:48},(_,i)=>Math.cos(i/47*Math.PI/2));
-function envEdge(id,d){const g=EDGE.get(id);if(!g)return{s:0,e:d};return{s:g.a>.4?Math.max(0,g.a-.12):0,e:d-g.b>.5?Math.min(d,g.b+.2):d}}
-function xfReset(soft){
- if(!amN)return;const g=amCtx.currentTime;
- for(const n of [amN.gA,amN.gB])n.gain.cancelScheduledValues(g);
- if(soft){amN.gA.gain.setTargetAtTime(1,g,.03);amN.gB.gain.setTargetAtTime(0,g,.03)}
- else{amN.gA.gain.setValueAtTime(1,g);amN.gB.gain.setValueAtTime(0,g)}
-}
-function xfAbort(){
- if(!xfs.on)return;xfs.on=xfs.wait=xfs.hand=false;xfReset(true);
- const x=xfEl;if(x)setTimeout(()=>{if(!xfs.on)x.pause()},200);
-}
-function xfCheck(){
- if(!XF.on||!amCtx||!amN||!xfEl||au.paused||!cur)return;
- const d=au.duration;if(!isFinite(d)||d<XF.t*2+4)return;
- if(xfs.on){if(!xfs.hand&&au.currentTime>=xfs.endAt-.02){xfs.hand=true;step(1,true)}return}
- if(repeat===2)return;
- const rate=au.playbackRate||1,end=envEdge(cur.id,d).e,rem=(end-au.currentTime)/rate;
- if(rem>XF.t+.4||rem<.3)return;
- let nid=peek();
- if(!nid&&(AUTO.v||shuffle)){radioNext=radioNext||autoPick(!shuffle);nid=radioNext}
- if(!nid||!tracks.has(nid))return;
- if(!(pre&&pre.id===nid)){prefetch(ptok).catch(()=>{});return}
- const D=Math.max(.6,Math.min(XF.t,rem));
- xfs.on=true;xfs.id=nid;xfs.hand=false;xfs.wait=false;xfs.endAt=au.currentTime+D*rate;
- const g=amCtx.currentTime;
- xfEl.src=pre.url;xfEl.volume=au.volume;xfEl.defaultPlaybackRate=rate;xfEl.playbackRate=rate;
- try{xfEl.preservesPitch=AM.keep}catch{}
- const hs=envEdge(nid,1e9).s;
- if(hs>0)xfEl.addEventListener('loadedmetadata',()=>{try{xfEl.currentTime=hs}catch{}},{once:true});
- for(const n of [amN.gA,amN.gB])n.gain.cancelScheduledValues(g);
- amN.gA.gain.setValueAtTime(1,g);amN.gA.gain.setValueCurveAtTime(COUT,g,D);
- amN.gB.gain.setValueAtTime(0,g);amN.gB.gain.setValueCurveAtTime(CIN,g,D);
- xfEl.play().catch(()=>xfAbort());
- if(amCtx.state!=='running')amCtx.resume().catch(()=>{});
-}
-au.addEventListener('timeupdate',xfCheck);
-au.addEventListener('seeking',()=>{if(xfs.on&&!xfs.wait&&!xfs.hand)xfAbort()});
-au.addEventListener('pause',()=>{if(xfs.on&&!xfs.wait&&!xfs.hand&&!au.ended)xfAbort()});
-au.addEventListener('volumechange',()=>{if(xfEl)xfEl.volume=au.volume});
-// the next song is now loaded in the main player: swap over to it on the exact same moment of audio
-au.addEventListener('playing',()=>{
- if(!xfs.wait||!amN||!xfEl)return;
- xfs.wait=false;
- const dr=au.currentTime-xfEl.currentTime;if(Math.abs(dr)<.6)xfs.lat=Math.max(0,Math.min(.6,xfs.lat-dr*.8));
- const g=amCtx.currentTime;
- for(const n of [amN.gA,amN.gB])n.gain.cancelScheduledValues(g);
- amN.gA.gain.setValueAtTime(0,g);amN.gA.gain.setValueCurveAtTime(CIN,g,.35);
- amN.gB.gain.setValueAtTime(1,g);amN.gB.gain.setValueCurveAtTime(COUT,g,.35);
- setTimeout(()=>{xfEl.pause();xfs.on=xfs.hand=false},450);
-});
-
 /* ---------- Keep playing in the background ---------- */
 if('mediaSession' in navigator){
  const ms=navigator.mediaSession,H=(a,f)=>{try{ms.setActionHandler(a,f)}catch{}};
@@ -1528,7 +1420,7 @@ for(const id of ['#seek','#nseek']){
 for(const ev of ['pointerup','pointercancel','touchend','touchcancel','mouseup','dragend','blur'])addEventListener(ev,endSeek,{passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)endSeek()});
 /* ---------- Loudness dots ---------- */
-const ENV=new Map(),EDGE=new Map(),vizEls=[...document.querySelectorAll('.viz')],dv=[0,0,0,0,0],DOFF=[-.12,-.06,0,.06,.12],DW=[.75,.92,1,.92,.75];
+const ENV=new Map(),vizEls=[...document.querySelectorAll('.viz')],dv=[0,0,0,0,0],DOFF=[-.12,-.06,0,.06,.12],DW=[.75,.92,1,.92,.75];
 async function loadEnv(id){
  if(ENV.has(id)||!tracks.has(id))return;
  const C=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!C)return;
@@ -1540,7 +1432,6 @@ async function loadEnv(id){
   const rms=new Float32Array(n);
   for(let i=0;i<n;i++){let sum=0,cnt=0;for(const ch of chs)for(let j=i*w;j<i*w+w;j+=3){const v=ch[j];sum+=v*v;cnt++}rms[i]=Math.sqrt(sum/(cnt||1))}
   if(!n)return;
-  {const thr=.004;let a=0,b=n-1;while(a<b&&rms[a]<thr)a++;while(b>a&&rms[b]<thr)b--;EDGE.set(id,{a:a/hz,b:(b+1)/hz})}
   const ref=Math.max(Float32Array.from(rms).sort()[Math.floor(n*.95)]||0,.02),out=new Uint8Array(n);
   for(let i=0;i<n;i++)out[i]=Math.round(Math.pow(Math.min(1,Math.max(0,(20*Math.log10(rms[i]/ref+1e-4)+24)/24)),1.4)*255);
   ENV.set(id,out);if(ENV.size>40)ENV.delete(ENV.keys().next().value);
@@ -1577,7 +1468,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v17';
+const VER='v16';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
@@ -1635,31 +1526,6 @@ au.addEventListener('ended',()=>{setTimeout(()=>{if(want&&au.paused&&!au.ended&&
 let errRun=0;
 au.addEventListener('playing',()=>{errRun=0});
 au.addEventListener('error',()=>{if(want&&au.getAttribute('src')&&++errRun<=3)setTimeout(()=>step(1,true),300)});
-/* ---------- Keep the widget alive / Aggressive mode ---------- */
-const KEEP={v:ls('keep')!==false},AGG={on:ls('agg')===true};
-const SILENT=(()=>{const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
-const ka=new Audio(SILENT);ka.loop=true;ka.setAttribute('playsinline','');ka.style.display='none';document.body.appendChild(ka);
-// while paused, a silent loop keeps the page and its lock-screen / notification player alive so Play still works from there
-function kaSync(){
- const need=(KEEP.v||AGG.on)&&!!cur&&au.paused&&!xfs.on&&!Object.values(MX.d).some(d=>!d.el.paused);
- if(need){if(ka.paused)ka.play().catch(()=>{})}else if(!ka.paused)ka.pause();
- syncMS();
-}
-for(const e of ['play','pause','ended','emptied','playing'])au.addEventListener(e,kaSync);
-for(const e of ['click','touchend','keydown'])addEventListener(e,kaSync,{passive:true});
-document.addEventListener('visibilitychange',kaSync);addEventListener('pageshow',kaSync);
-// Aggressive mode: take the audio back every time something else interrupts it
-function aggPoke(){
- if(!AGG.on||!want||!cur||au.ended)return;
- try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
- if(au.paused)au.play().catch(()=>{});
- if(amCtx&&amCtx.state!=='running')amCtx.resume().catch(()=>{});
- regHandlers();
-}
-setInterval(aggPoke,1200);
-for(const e of ['focus','pageshow','touchstart','pointerdown','keydown','online'])addEventListener(e,()=>{if(AGG.on)setTimeout(aggPoke,50)},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(AGG.on)setTimeout(aggPoke,50)});
-au.addEventListener('pause',()=>{if(AGG.on&&want&&!au.ended)for(const ms of [150,600,1500,3500])setTimeout(aggPoke,ms)});
 async function hardRefresh(){
  toast('Updating…');
  try{for(const r of await navigator.serviceWorker.getRegistrations())await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch{}
@@ -1668,162 +1534,10 @@ async function hardRefresh(){
 function bgCard(){
  const app=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
  const kv=(a,b)=>`<div class="kv"><span>${a}</span><b>${b}</b></div>`;
- return dd('bg','Background player',`${kv('Version',VER)}${kv('Installed as an app',app?'Yes':'No — add it to your home screen')}${kv('Keeps controls when paused',KEEP.v?'On':'Off')}${kv('Aggressive mode',AGG.on?'On':'Off')}${kv('Lock-screen controls','mediaSession' in navigator?'Available':'Not supported here')}${kv('Audio mode',navigator.audioSession?navigator.audioSession.type:'Not supported here')}${kv('Sound engine',amEngine()?'On (can stop in the background)':'Off (best for the background)')}
+ return dd('bg','Background player',`${kv('Version',VER)}${kv('Installed as an app',app?'Yes':'No — add it to your home screen')}${kv('Lock-screen controls','mediaSession' in navigator?'Available':'Not supported here')}${kv('Audio mode',navigator.audioSession?navigator.audioSession.type:'Not supported here')}${kv('Sound engine',amEngine()?'On (can stop in the background)':'Off (best for the background)')}
 <p>For music that keeps playing with the screen locked: open Cadence from its home-screen icon, start a song, then lock. On iPhone, turn off the silent switch. On Android, set battery to Unrestricted for the app or browser. If this says an old version, tap below.</p>
 <div class="lyact"><button class="btn pri" data-s="update">Get latest version</button></div>`,false);
 }
-
-/* ---------- Mixer ---------- */
-function mxCtx(){
- if(MX.ctx)return MX.ctx;
- const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;
- const c=new C();MX.ctx=c;MX.master=c.createGain();MX.master.connect(c.destination);return c;
-}
-function mxDeck(k){
- if(MX.d[k])return MX.d[k];
- const c=mxCtx();if(!c)return null;
- const el=new Audio();el.preload='auto';el.setAttribute('playsinline','');el.style.display='none';document.body.appendChild(el);
- const src=c.createMediaElementSource(el),bq=(t,f,q)=>{const n=c.createBiquadFilter();n.type=t;n.frequency.value=f;n.Q.value=q||.7;return n};
- const lo=bq('lowshelf',250),mid=bq('peaking',1200,.8),hi=bq('highshelf',3800),flt=bq('allpass',1000,.9),ch=c.createGain(),xg=c.createGain(),an=c.createAnalyser();
- an.fftSize=256;src.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(flt);flt.connect(ch);ch.connect(xg);xg.connect(MX.master);ch.connect(an);
- const d={k,el,c,lo,mid,hi,flt,ch,xg,an,id:null,url:'',rate:1,key:true,loop:{a:null,b:null,on:false},buf:new Uint8Array(256)};
- el.addEventListener('play',()=>{if(!au.paused)au.pause();kaSync()});
- el.addEventListener('pause',kaSync);
- MX.d[k]=d;mxXF();return d;
-}
-function mxXF(){
- if(!MX.ctx)return;const x=MX.cf;let a,b;
- if(MX.curve==='lin'){a=1-x;b=x}else if(MX.curve==='cut'){a=Math.min(1,(1-x)*8);b=Math.min(1,x*8)}else{a=Math.cos(x*Math.PI/2);b=Math.sin(x*Math.PI/2)}
- const t=MX.ctx.currentTime;
- if(MX.d.A)MX.d.A.xg.gain.setTargetAtTime(a,t,.01);
- if(MX.d.B)MX.d.B.xg.gain.setTargetAtTime(b,t,.01);
-}
-function mxRate(d){d.el.defaultPlaybackRate=d.rate;d.el.playbackRate=d.rate;try{d.el.preservesPitch=d.key;d.el.webkitPreservesPitch=d.key}catch{}}
-async function mxLoad(k,id){
- const d=mxDeck(k);if(!d)return toast('The mixer needs Web Audio, which this browser doesn’t have');
- const raw=await req(st('blobs').get(id));if(!raw)return toast('File missing from library');
- d.el.pause();if(d.url)URL.revokeObjectURL(d.url);
- d.url=URL.createObjectURL(typed(raw,tracks.get(id).key.split('|')[0]));d.id=id;d.el.src=d.url;
- d.loop={a:null,b:null,on:false};mxRate(d);mxUI();toast(`${tracks.get(id).title} → deck ${k}`);
-}
-function mxAuto(){
- if(MX.mixTm)return;
- const A=MX.d.A,B=MX.d.B;if(!A||!A.id||!B||!B.id)return toast('Load a song on both decks first');
- const aOn=!A.el.paused,bOn=!B.el.paused;
- const to=aOn&&!bOn?'B':bOn&&!aOn?'A':MX.cf<.5?'B':'A',f=MX.d[to==='A'?'B':'A'],t=MX.d[to];
- mxCtx().resume();if(!au.paused)au.pause();
- if(t.el.paused)t.el.play().catch(()=>{});
- const x0=MX.cf,x1=to==='B'?1:0,T=MX.len*1000,t0=performance.now();
- MX.mixTm=setInterval(()=>{
-  const q=Math.min(1,(performance.now()-t0)/T);MX.cf=x0+(x1-x0)*q;mxXF();
-  if(q>=1){clearInterval(MX.mixTm);MX.mixTm=0;if(MX.stop&&(aOn||bOn))f.el.pause()}
- },40);
-}
-const mxSl=(s,lab,min,max,step,val,txt)=>`<label class="amr"><span>${lab}</span><input type="range" data-s="${s}" min="${min}" max="${max}" step="${step}" value="${val}" style="--p:${((val-min)/(max-min)*100).toFixed(1)}%"><em>${txt}</em></label>`;
-function mxDeckHTML(k){return `<section class="mxd" data-k="${k}">
-<div class="mxh"><span class="mxk">${k}</span><div class="cov" data-r="cov">${ic('note')}</div><div class="mxt"><b data-r="title">Empty</b><span data-r="art">Load a song</span></div><button class="btn" data-x="load">Load</button></div>
-<div class="mxs"><span data-r="cur">0:00</span><input type="range" data-s="seek" min="0" max="1" step="0.01" value="0" style="--p:0%"><span data-r="rem">-0:00</span></div>
-<div class="mxm"><i data-r="meter"></i></div>
-<div class="mxb"><button class="btn" data-x="cue">Cue</button><button class="btn pri" data-x="play" data-r="play">Play</button><button class="btn" data-x="back">−5s</button><button class="btn" data-x="fwd">+5s</button></div>
-<div class="mxb"><button class="btn" data-x="lin">Loop in</button><button class="btn" data-x="lout">Loop out</button><button class="btn" data-x="loop" data-r="loop">Loop off</button></div>
-${mxSl('vol','Volume',0,1.5,.01,1,'100%')}${mxSl('hi','High',-30,12,1,0,'0 dB')}${mxSl('mid','Mid',-30,12,1,0,'0 dB')}${mxSl('lo','Low',-30,12,1,0,'0 dB')}${mxSl('flt','Filter',-1,1,.01,0,'Off')}${mxSl('rate','Tempo',.5,1.5,.01,1,'1.00×')}
-<label class="sw"><input type="checkbox" data-s="key" checked><span></span>Key lock (keep pitch when tempo changes)</label>
-</section>`}
-function mxUI(){
- const r=MX.root;if(!r||!r.isConnected)return;
- for(const k of ['A','B']){
-  const d=MX.d[k],s=r.querySelector(`.mxd[data-k="${k}"]`),q=a=>s.querySelector(`[data-r="${a}"]`);
-  const id=d&&d.id,t=id?tracks.get(id):null;
-  if(s._id!==id){s._id=id;q('title').textContent=t?t.title:'Empty';q('art').textContent=t?t.artist:'Load a song';const cv=q('cov');cv.style.cssText=t?bg(t):'';cv.innerHTML=t&&t.cover?'':ic('note')}
-  const el=d&&d.el,dur=el&&isFinite(el.duration)?el.duration:0,pos=el?el.currentTime:0,sk=s.querySelector('[data-s="seek"]');
-  if(dur&&+sk.max!==dur)sk.max=dur;
-  if(!s._drag){sk.value=pos;fill(sk)}
-  q('cur').textContent=fmt(pos);q('rem').textContent='-'+fmt(Math.max(0,dur-pos));
-  q('play').textContent=el&&!el.paused?'Pause':'Play';
-  q('loop').textContent=d&&d.loop.on?'Loop on':'Loop off';q('loop').classList.toggle('pri',!!(d&&d.loop.on));
-  let m=0;if(d){d.an.getByteTimeDomainData(d.buf);for(const v of d.buf)m=Math.max(m,Math.abs(v-128))}
-  q('meter').style.width=Math.min(100,m/128*150)+'%';
- }
- const cf=r.querySelector('[data-g="cf"]');if(document.activeElement!==cf){cf.value=MX.cf;fill(cf)}
-}
-function mxPickList(qs){
- const ql=qs.toLowerCase(),L=[...tracks.values()].filter(t=>!ql||(t.title+' '+t.artist+' '+t.album).toLowerCase().includes(ql)).sort((a,b)=>cmp(a.title,b.title)).slice(0,150);
- MX.root.querySelector('.mxl').innerHTML=L.map(t=>`<button class="mxi" data-id="${t.id}"><b>${esc(t.title)}</b><span>${esc(t.artist)}</span></button>`).join('')||'<p>No songs found.</p>';
-}
-function mxBuild(){
- const r=MX.root=document.createElement('div');r.className='mix';
- r.innerHTML=mxDeckHTML('A')+`<section class="mxc">
-<div class="mxx"><span>A</span><input type="range" data-g="cf" min="0" max="1" step="0.001" value="0.5" style="--p:50%"><span>B</span></div>
-<div class="mxb"><button class="btn pri" data-g="curve" data-v="eq">Smooth</button><button class="btn" data-g="curve" data-v="lin">Linear</button><button class="btn" data-g="curve" data-v="cut">Sharp cut</button></div>
-<label class="amr"><span>Master</span><input type="range" data-g="master" min="0" max="1" step="0.01" value="1" style="--p:100%"><em>100%</em></label>
-<label class="amr"><span>Mix length</span><input type="range" data-g="len" min="2" max="30" step="1" value="8" style="--p:21.4%"><em>8 s</em></label>
-<label class="sw"><input type="checkbox" data-g="stop" checked><span></span>Stop the old deck when the mix ends</label>
-<div class="mxb"><button class="btn pri" data-g="auto">Auto-mix to the other deck</button></div>
-<p class="mxn">Load a song on each deck, press Play on one, then Auto-mix to blend into the other.</p>
-</section>`+mxDeckHTML('B')+`<div class="mxp" hidden><div><div class="mxph"><input type="search" placeholder="Search your library" aria-label="Search your library"><button class="btn" data-x="pclose">Close</button></div><div class="mxl"></div></div></div>`;
- r.addEventListener('click',e=>{
-  const pi=e.target.closest('.mxi');
-  if(pi){const p=r.querySelector('.mxp');mxLoad(p.dataset.k,pi.dataset.id);p.hidden=true;return}
-  const b=e.target.closest('[data-x],[data-g]');if(!b)return;
-  if(b.dataset.g){
-   const g=b.dataset.g;
-   if(g==='curve'){MX.curve=b.dataset.v;r.querySelectorAll('[data-g="curve"]').forEach(x=>x.classList.toggle('pri',x===b));mxXF()}
-   else if(g==='auto')mxAuto();
-   return;
-  }
-  const a=b.dataset.x;
-  if(a==='pclose'){r.querySelector('.mxp').hidden=true;return}
-  const s=b.closest('.mxd'),k=s&&s.dataset.k;
-  if(a==='load'){const p=r.querySelector('.mxp');p.dataset.k=k;p.hidden=false;const i=p.querySelector('input');i.value='';mxPickList('');i.focus();return}
-  const d=MX.d[k];if(!d||!d.id)return toast('Load a song first');
-  const el=d.el;
-  if(a==='play'){if(el.paused){mxCtx().resume();if(!au.paused)au.pause();el.play().catch(()=>{})}else el.pause()}
-  else if(a==='cue'){el.pause();el.currentTime=0}
-  else if(a==='back')el.currentTime=Math.max(0,el.currentTime-5);
-  else if(a==='fwd')el.currentTime=Math.min(el.duration||0,el.currentTime+5);
-  else if(a==='lin'){d.loop.a=el.currentTime;toast('Loop start set')}
-  else if(a==='lout'){d.loop.b=el.currentTime;toast('Loop end set')}
-  else if(a==='loop'){if(d.loop.on)d.loop.on=false;else if(d.loop.a!=null&&d.loop.b!=null&&d.loop.b>d.loop.a+.2)d.loop.on=true;else toast('Set Loop in and Loop out first')}
-  mxUI();
- });
- r.addEventListener('input',e=>{
-  const t=e.target,v=+t.value,em=t.nextElementSibling;
-  if(t.type==='range')fill(t);
-  if(t.closest('.mxp')){mxPickList(t.value);return}
-  if(t.dataset.g){
-   const g=t.dataset.g;
-   if(g==='cf'){MX.cf=v;mxXF()}
-   else if(g==='master'){mxCtx();MX.master.gain.value=v;em.textContent=Math.round(v*100)+'%'}
-   else if(g==='len'){MX.len=v;em.textContent=v+' s'}
-   return;
-  }
-  const a=t.dataset.s,s=t.closest('.mxd');if(!a||!s)return;
-  const d=mxDeck(s.dataset.k);if(!d)return toast('The mixer needs Web Audio, which this browser doesn’t have');
-  const g=d.c.currentTime;
-  if(a==='seek'){s._drag=true;d.el.currentTime=v;return}
-  if(a==='vol'){d.ch.gain.setTargetAtTime(v,g,.01);em.textContent=Math.round(v*100)+'%'}
-  else if(a==='hi'||a==='mid'||a==='lo'){d[a].gain.setTargetAtTime(v<=-30?-60:v,g,.01);em.textContent=v<=-30?'Kill':dbf(v)}
-  else if(a==='rate'){d.rate=v;mxRate(d);em.textContent=v.toFixed(2)+'×'}
-  else if(a==='flt'){
-   if(Math.abs(v)<.04){d.flt.type='allpass';d.flt.frequency.value=1000;em.textContent='Off'}
-   else if(v<0){d.flt.type='lowpass';d.flt.frequency.setTargetAtTime(20000*Math.pow(.01,-v),g,.01);em.textContent='Low-pass'}
-   else{d.flt.type='highpass';d.flt.frequency.setTargetAtTime(20*Math.pow(100,v),g,.01);em.textContent='High-pass'}
-  }
- });
- r.addEventListener('change',e=>{
-  const t=e.target,s=t.closest('.mxd');
-  if(t.dataset.s==='seek'&&s)s._drag=false;
-  else if(t.dataset.s==='key'&&s){const d=mxDeck(s.dataset.k);if(d){d.key=t.checked;mxRate(d)}}
-  else if(t.dataset.g==='stop')MX.stop=t.checked;
- });
-}
-function renderMix(){
- if(!MX.root)mxBuild();
- const b=$('#body');b.innerHTML='';b.appendChild(MX.root);mxUI();
-}
-setInterval(()=>{for(const k in MX.d){const d=MX.d[k];if(d.loop.on&&d.loop.a!=null&&d.loop.b!=null&&d.el.currentTime>=d.loop.b)d.el.currentTime=d.loop.a}mxUI()},60);
-// the main player and the decks never talk over each other
-au.addEventListener('play',()=>{for(const k in MX.d)MX.d[k].el.pause()});
 
 /* ---------- Import / restore ---------- */
 async function readZip(buf){
