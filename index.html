@@ -322,7 +322,7 @@ body.drag::after{animation:pop .25s ease}
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v20</small></div>
+ <div class="brand">Cadence <small>v21</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -1579,7 +1579,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v20';
+const VER='v21';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
@@ -1645,23 +1645,24 @@ const ka=new Audio(SILENT);ka.loop=true;ka.setAttribute('playsinline','');ka.sty
 let kaOwn=false;
 async function mediaPlay(){
  if(!cur)return toggle();
- want=true;
- if(amCtx&&amCtx.state!=='running')amCtx.resume().catch(()=>{});
+ want=true;if(amCtx&&amCtx.state!=='running')amCtx.resume().catch(()=>{});
  const pos=au.currentTime||0;
- try{await au.play();return}catch{}
+ for(let i=0;i<4;i++){
+  try{await au.play();return}catch{}
+  if(!want)return;
+  await new Promise(r=>setTimeout(r,250*(i+1)));
+ }
  // the browser dropped or blocked the audio while we were paused: reload this song and carry on from the same spot
  play(cur.id,null,true,true);resumeAt=pos;
 }
-// the silent loop is never paused by Cadence; if a phone's button still hits it, mirror that onto the real song
+// the silent loop is never paused by Cadence, so if it gets paused, a widget button was pressed: start the music at once
 ka.addEventListener('pause',()=>{
  if(kaOwn||!(KEEP.v||AGG.on)||!cur)return;
- setTimeout(()=>{
-  try{if(navigator.audioSession&&navigator.audioSession.state==='interrupted'){kaSync();return}}catch{}
-  if(!au.paused)au.pause();
-  else if(!want&&!au.ended)mediaPlay();
-  kaSync();
- },150);
+ if(au.paused){if(!want&&!au.ended)mediaPlay()}
+ else setTimeout(()=>{if(!au.paused)au.pause()},150);
+ setTimeout(kaSync,40);
 });
+setInterval(kaSync,2000);
 function kaSync(){
  const need=(KEEP.v||AGG.on)&&!!cur&&!Object.values(MX.d).some(d=>!d.el.paused);
  if(need){if(ka.paused)ka.play().catch(()=>{})}else if(!ka.paused){kaOwn=true;ka.pause();setTimeout(()=>{kaOwn=false},400)}
