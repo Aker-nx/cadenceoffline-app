@@ -322,7 +322,7 @@ body.drag::after{animation:pop .25s ease}
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v19</small></div>
+ <div class="brand">Cadence <small>v20</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -1190,7 +1190,7 @@ function renderSettings(){
 <p>Blends the end of each song into the start of the next, skips silence at the joins, and never leaves a gap. It uses the sound engine, which can stop music when the screen locks on some phones. Turn it off if that happens.</p>
 <label class="amr"><span>Mix length</span><input type="range" id="xft" min="1" max="12" step="1" value="${XF.t}" style="--p:${(XF.t-1)/11*100}%"><em>${XF.t} s</em></label>
 <label class="sw" style="margin-top:14px"><input type="checkbox" id="keep"${KEEP.v?' checked':''}><span></span>Keep media controls when paused</label>
-<p>Plays silence while you’re paused so the lock-screen or notification player stays and Play works without opening Cadence again.</p>
+<p>Keeps a silent track running underneath your music, playing or paused, so the lock-screen or notification player always stays and its buttons control your real song.</p>
 <label class="sw" style="margin-top:14px"><input type="checkbox" id="agg"${AGG.on?' checked':''}><span></span>Aggressive mode</label>
 <p>Takes the audio back whenever another app or tab interrupts it, with the screen on or off, keeps retrying, and holds the audio session and controls. Phones and browsers have the final say, so it can’t force other apps to be silent.</p>`,true)+dd('online','Online',`<label class="sw"><input type="checkbox" id="onl"${ONL.v?' checked':''}><span></span>Online features</label><p>Adds Discover, a browser for free, legal music from the Internet Archive that you can save to your library, and online lyrics lookup. Everything else keeps working offline.</p>`,false)+bgCard()+dd('data','Your data',`<p>Everything lives on this device. Download a copy any time, and use Import backup to restore from a Cadence .zip (songs, photos and info) or .json (playlists, favorites, play counts and lyrics for songs you already have).</p><div class="lyact"><button class="btn pri" data-s="json">Backup (JSON)</button><button class="btn" data-s="zip">Songs, photos and backup (.zip)</button><button class="btn" data-s="rescan">Refresh song info</button><button class="btn pri" data-s="import">Import backup</button></div>`,false);
 }
@@ -1579,7 +1579,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v19';
+const VER='v20';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
@@ -1652,10 +1652,18 @@ async function mediaPlay(){
  // the browser dropped or blocked the audio while we were paused: reload this song and carry on from the same spot
  play(cur.id,null,true,true);resumeAt=pos;
 }
-// some phones show the silent loop as "playing", so their pause button hits it instead of Cadence; treat that as Play
-ka.addEventListener('pause',()=>{if(kaOwn||!KEEP.v&&!AGG.on)return;if(!want&&au.paused&&cur&&!au.ended){try{if(navigator.audioSession&&navigator.audioSession.state==='interrupted')return}catch{}mediaPlay()}});
+// the silent loop is never paused by Cadence; if a phone's button still hits it, mirror that onto the real song
+ka.addEventListener('pause',()=>{
+ if(kaOwn||!(KEEP.v||AGG.on)||!cur)return;
+ setTimeout(()=>{
+  try{if(navigator.audioSession&&navigator.audioSession.state==='interrupted'){kaSync();return}}catch{}
+  if(!au.paused)au.pause();
+  else if(!want&&!au.ended)mediaPlay();
+  kaSync();
+ },150);
+});
 function kaSync(){
- const need=(KEEP.v||AGG.on)&&!!cur&&au.paused&&!xfs.on&&!Object.values(MX.d).some(d=>!d.el.paused);
+ const need=(KEEP.v||AGG.on)&&!!cur&&!Object.values(MX.d).some(d=>!d.el.paused);
  if(need){if(ka.paused)ka.play().catch(()=>{})}else if(!ka.paused){kaOwn=true;ka.pause();setTimeout(()=>{kaOwn=false},400)}
  syncMS();
 }
