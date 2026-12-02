@@ -322,7 +322,7 @@ body.drag::after{animation:pop .25s ease}
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v17</small></div>
+ <div class="brand">Cadence <small>v19</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -777,7 +777,7 @@ function step(dir,auto){
  }
  play(queue[i]);
 }
-function toggle(){if(!cur){if(vis.length)return play(shuffle?vis[Math.random()*vis.length|0]:vis[0],vis);const id=autoPick(false);if(id)play(id,[id]);return}au.paused?au.play():au.pause()}
+function toggle(){if(!cur){if(vis.length)return play(shuffle?vis[Math.random()*vis.length|0]:vis[0],vis);const id=autoPick(false);if(id)play(id,[id]);return}au.paused?mediaPlay():au.pause()}
 
 function accent(t){
  const root=document.documentElement.style;
@@ -917,7 +917,9 @@ addEventListener('keydown',e=>{
  if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!(e.target.type==='range'&&e.key===' '))return;
  if(e.ctrlKey||e.metaKey||e.altKey)return;
  const k=e.key;
- if(k===' '){e.preventDefault();toggle()}
+ if(k===' '||k==='MediaPlayPause'){e.preventDefault();toggle()}
+ else if(k==='MediaPlay'){e.preventDefault();if(au.paused)mediaPlay()}
+ else if(k==='MediaPause'){e.preventDefault();au.pause()}
  else if(k==='ArrowRight'){e.preventDefault();e.shiftKey?step(1):au.currentTime=Math.min(au.duration||0,au.currentTime+5)}
  else if(k==='ArrowLeft'){e.preventDefault();e.shiftKey?$('#prev').click():au.currentTime=Math.max(0,au.currentTime-5)}
  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();au.volume=Math.min(1,Math.max(0,au.volume+(k==='ArrowUp'?.05:-.05)));$('#vol').value=au.volume;fill($('#vol'));ls('vol',au.volume);paint()}
@@ -1190,7 +1192,7 @@ function renderSettings(){
 <label class="sw" style="margin-top:14px"><input type="checkbox" id="keep"${KEEP.v?' checked':''}><span></span>Keep media controls when paused</label>
 <p>Plays silence while you’re paused so the lock-screen or notification player stays and Play works without opening Cadence again.</p>
 <label class="sw" style="margin-top:14px"><input type="checkbox" id="agg"${AGG.on?' checked':''}><span></span>Aggressive mode</label>
-<p>Takes the audio back whenever another app or tab interrupts it, keeps retrying, and holds the audio session and controls. Phones and browsers have the final say, so it can’t force other apps to be silent.</p>`,true)+dd('online','Online',`<label class="sw"><input type="checkbox" id="onl"${ONL.v?' checked':''}><span></span>Online features</label><p>Adds Discover, a browser for free, legal music from the Internet Archive that you can save to your library, and online lyrics lookup. Everything else keeps working offline.</p>`,false)+bgCard()+dd('data','Your data',`<p>Everything lives on this device. Download a copy any time, and use Import backup to restore from a Cadence .zip (songs, photos and info) or .json (playlists, favorites, play counts and lyrics for songs you already have).</p><div class="lyact"><button class="btn pri" data-s="json">Backup (JSON)</button><button class="btn" data-s="zip">Songs, photos and backup (.zip)</button><button class="btn" data-s="rescan">Refresh song info</button><button class="btn pri" data-s="import">Import backup</button></div>`,false);
+<p>Takes the audio back whenever another app or tab interrupts it, with the screen on or off, keeps retrying, and holds the audio session and controls. Phones and browsers have the final say, so it can’t force other apps to be silent.</p>`,true)+dd('online','Online',`<label class="sw"><input type="checkbox" id="onl"${ONL.v?' checked':''}><span></span>Online features</label><p>Adds Discover, a browser for free, legal music from the Internet Archive that you can save to your library, and online lyrics lookup. Everything else keeps working offline.</p>`,false)+bgCard()+dd('data','Your data',`<p>Everything lives on this device. Download a copy any time, and use Import backup to restore from a Cadence .zip (songs, photos and info) or .json (playlists, favorites, play counts and lyrics for songs you already have).</p><div class="lyact"><button class="btn pri" data-s="json">Backup (JSON)</button><button class="btn" data-s="zip">Songs, photos and backup (.zip)</button><button class="btn" data-s="rescan">Refresh song info</button><button class="btn pri" data-s="import">Import backup</button></div>`,false);
 }
 
 function download(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
@@ -1302,7 +1304,7 @@ $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&view.t==='discover')d
 $('#body').addEventListener('change',e=>{if(e.target.id==='onl')setOnline(e.target.checked);else if(e.target.id==='auto'){AUTO.v=e.target.checked;ls('autoplay',AUTO.v);toast(AUTO.v?'Autoplay on':'Autoplay off')}
  else if(e.target.id==='xfon'){XF.on=e.target.checked;ls('xf',XF);if(XF.on)amApply();toast(XF.on?'Auto-mix on':'Auto-mix off')}
  else if(e.target.id==='keep'){KEEP.v=e.target.checked;ls('keep',KEEP.v);kaSync();toast(KEEP.v?'Controls will stay when paused':'Controls may disappear when paused')}
- else if(e.target.id==='agg'){AGG.on=e.target.checked;ls('agg',AGG.on);kaSync();if(AGG.on)aggPoke();toast(AGG.on?'Aggressive mode on':'Aggressive mode off')}
+ else if(e.target.id==='agg'){AGG.on=e.target.checked;ls('agg',AGG.on);kaSync();aggBeat();if(AGG.on)aggPoke();toast(AGG.on?'Aggressive mode on':'Aggressive mode off')}
 });
 $('#body').addEventListener('input',e=>{if(e.target.id==='xft'){fill(e.target);XF.t=+e.target.value;ls('xf',XF);e.target.nextElementSibling.textContent=XF.t+' s'}});
 $('#body').addEventListener('click',async e=>{
@@ -1577,7 +1579,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v17';
+const VER='v19';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
@@ -1595,7 +1597,7 @@ const MSN='mediaSession' in navigator?navigator.mediaSession:null;
 function regHandlers(){
  if(!MSN)return;
  const H=(a,f)=>{try{MSN.setActionHandler(a,f)}catch{}};
- H('play',()=>{au.play().catch(()=>{})});
+ H('play',()=>mediaPlay());
  H('pause',()=>au.pause());
  H('previoustrack',()=>$('#prev').click());
  H('nexttrack',()=>step(1));
@@ -1640,9 +1642,21 @@ const KEEP={v:ls('keep')!==false},AGG={on:ls('agg')===true};
 const SILENT=(()=>{const n=8000,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))})();
 const ka=new Audio(SILENT);ka.loop=true;ka.setAttribute('playsinline','');ka.style.display='none';document.body.appendChild(ka);
 // while paused, a silent loop keeps the page and its lock-screen / notification player alive so Play still works from there
+let kaOwn=false;
+async function mediaPlay(){
+ if(!cur)return toggle();
+ want=true;
+ if(amCtx&&amCtx.state!=='running')amCtx.resume().catch(()=>{});
+ const pos=au.currentTime||0;
+ try{await au.play();return}catch{}
+ // the browser dropped or blocked the audio while we were paused: reload this song and carry on from the same spot
+ play(cur.id,null,true,true);resumeAt=pos;
+}
+// some phones show the silent loop as "playing", so their pause button hits it instead of Cadence; treat that as Play
+ka.addEventListener('pause',()=>{if(kaOwn||!KEEP.v&&!AGG.on)return;if(!want&&au.paused&&cur&&!au.ended){try{if(navigator.audioSession&&navigator.audioSession.state==='interrupted')return}catch{}mediaPlay()}});
 function kaSync(){
  const need=(KEEP.v||AGG.on)&&!!cur&&au.paused&&!xfs.on&&!Object.values(MX.d).some(d=>!d.el.paused);
- if(need){if(ka.paused)ka.play().catch(()=>{})}else if(!ka.paused)ka.pause();
+ if(need){if(ka.paused)ka.play().catch(()=>{})}else if(!ka.paused){kaOwn=true;ka.pause();setTimeout(()=>{kaOwn=false},400)}
  syncMS();
 }
 for(const e of ['play','pause','ended','emptied','playing'])au.addEventListener(e,kaSync);
@@ -1657,6 +1671,16 @@ function aggPoke(){
  regHandlers();
 }
 setInterval(aggPoke,1200);
+// page timers get frozen on a locked phone or in a background tab, so also beat from a worker and from the audio itself
+let aggW=null;
+function aggBeat(){
+ if(AGG.on&&!aggW){try{aggW=new Worker(URL.createObjectURL(new Blob(['setInterval(()=>postMessage(1),1000)'],{type:'text/javascript'})));aggW.onmessage=aggPoke}catch{}}
+ else if(!AGG.on&&aggW){aggW.terminate();aggW=null}
+}
+aggBeat();
+for(const e of ['timeupdate','stalled','waiting','suspend','emptied','pause'])au.addEventListener(e,()=>{if(AGG.on&&au.paused)aggPoke()});
+ka.addEventListener('timeupdate',aggPoke);
+try{if(navigator.audioSession)navigator.audioSession.addEventListener('statechange',()=>{if(AGG.on)for(const ms of [0,300,1000,2500,5000])setTimeout(aggPoke,ms)})}catch{}
 for(const e of ['focus','pageshow','touchstart','pointerdown','keydown','online'])addEventListener(e,()=>{if(AGG.on)setTimeout(aggPoke,50)},{passive:true});
 document.addEventListener('visibilitychange',()=>{if(AGG.on)setTimeout(aggPoke,50)});
 au.addEventListener('pause',()=>{if(AGG.on&&want&&!au.ended)for(const ms of [150,600,1500,3500])setTimeout(aggPoke,ms)});
