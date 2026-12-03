@@ -322,7 +322,7 @@ body.drag::after{animation:pop .25s ease}
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v21</small></div>
+ <div class="brand">Cadence <small>v22</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -691,13 +691,22 @@ async function play(id,list,auto=true,up=false){
  if(radioNext===id)radioNext=null;
  if(objUrl)URL.revokeObjectURL(objUrl);
  objUrl=nu;au.src=objUrl;cur=tracks.get(id);
- playedRecent.push(id);if(playedRecent.length>300)playedRecent.shift();
+ playedRecent.push(id);if(playedRecent.length>300)playedRecent.shift();if(shuffle)shufSeen.add(id);
  nowUpdate();
  setTimeout(()=>{if(tok===ptok)loadEnv(id)},500);
  if(auto)au.play().catch(()=>{au.addEventListener('canplay',()=>{if(tok===ptok)au.play().catch(()=>{})},{once:true})});
  setTimeout(()=>{if(tok===ptok)prefetch(tok).catch(()=>{})},300);
 }
-let pre=null,nextPick=-1,shufSeen=new Set(),radioNext=null;
+let pre=null,nextPick=-1,shufSeen=new Set(),radioNext=null,nextLib=null;
+const SHF={all:ls('shufall')!==false};
+const libMode=()=>shuffle&&SHF.all;
+// shuffle bag: every song in the library plays once before any song repeats
+function pickLib(){
+ if(cur)shufSeen.add(cur.id);
+ let c=[...tracks.keys()].filter(id=>!shufSeen.has(id));
+ if(!c.length){shufSeen=new Set(cur?[cur.id]:[]);c=[...tracks.keys()].filter(id=>!shufSeen.has(id))}
+ return c.length?c[Math.random()*c.length|0]:(cur?cur.id:null);
+}
 function pickRand(){
  if(cur)shufSeen.add(cur.id);
  const c=[];for(let i=0;i<queue.length;i++)if(i!==qi&&!shufSeen.has(queue[i]))c.push(i);
@@ -708,6 +717,7 @@ function peek(){
  upnext=upnext.filter(x=>tracks.has(x));
  if(repeat===2)return null;
  if(upnext.length)return upnext[0];
+ if(libMode()){if(!nextLib||!tracks.has(nextLib)||(cur&&nextLib===cur.id))nextLib=pickLib();return nextLib}
  if(!queue.length)return null;
  if(shuffle&&queue.length>1){if(nextPick<0||nextPick===qi||nextPick>=queue.length)nextPick=pickRand();return nextPick<0?null:queue[nextPick]}
  let i=qi+1;if(i>=queue.length){if(repeat===0)return null;i=0}
@@ -750,9 +760,9 @@ function autoPick(smart){
 // queue ran out: keep going with random songs (shuffle) or songs it thinks fit (autoplay)
 function radio(){
  if(!AUTO.v&&!shuffle)return false;
- const id=radioNext&&tracks.has(radioNext)?radioNext:autoPick(!shuffle);radioNext=null;if(!id)return false;
+ const id=radioNext&&tracks.has(radioNext)?radioNext:libMode()?pickLib():autoPick(!shuffle);radioNext=null;if(!id)return false;
  queue.push(id);if(queue.length>300)queue.splice(0,100);
- qi=queue.length-1;ctxName='autoplay';hist=[];shufSeen=new Set();nextPick=-1;
+ qi=queue.length-1;ctxName='autoplay';hist=[];if(!libMode())shufSeen=new Set();nextPick=-1;
  play(id,null,true,true);return true;
 }
 function step(dir,auto){
@@ -760,6 +770,10 @@ function step(dir,auto){
  if(!queue.length&&!upnext.length){if(dir>0)radio();return}
  if(auto&&repeat===2){au.currentTime=0;au.play();return}
  if(dir>0&&upnext.length){play(upnext.shift(),null,true,true);return}
+ if(libMode()&&dir>0){
+  const id=nextLib&&tracks.has(nextLib)&&!(cur&&nextLib===cur.id)?nextLib:pickLib();nextLib=null;
+  if(id){if(cur)hist.push(cur.id);if(hist.length>200)hist.shift();queue.push(id);if(queue.length>300)queue.splice(0,100);qi=queue.length-1;play(id,null,true,true);return}
+ }
  if(!queue.length)return;
  let i;
  if(shuffle&&queue.length>1){
@@ -864,7 +878,7 @@ $('#mute').onclick=()=>{au.muted=!au.muted;paint()};
 $('#pp').onclick=toggle;
 $('#next').onclick=()=>step(1);
 $('#prev').onclick=()=>{if(au.currentTime>3)au.currentTime=0;else step(-1)};
-$('#shuf').onclick=()=>{shuffle=!shuffle;hist=[];shufSeen=new Set();nextPick=-1;ls('shuffle',shuffle);paint()};
+$('#shuf').onclick=()=>{shuffle=!shuffle;hist=[];shufSeen=new Set(cur?[cur.id]:[]);nextPick=-1;nextLib=null;ls('shuffle',shuffle);paint()};
 $('#rep').onclick=()=>{repeat=(repeat+1)%3;ls('repeat',repeat);paint();
  const what={playlist:'this playlist',album:'this album',artist:'this artist\u2019s songs'}[ctxName]||'your queue';
  toast(repeat===0?'Repeat off':repeat===1?'Repeating '+what+' \u2014 it starts over when it ends':'Repeating this song')};
@@ -1186,6 +1200,8 @@ function renderSettings(){
 <div><h3>Time of day</h3><div class="hrs">${S.hour.map((v,h)=>`<i style="--h:${v/mx*100}" title="${h}:00"></i>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between;margin-top:6px"><span>12am</span><span>12pm</span><span>11pm</span></div></div>
 <div><h3>Last 7 days</h3><div class="hrs">${days.map(([n,v])=>`<i style="--h:${v/dm*100}" title="${n}: ${hm(v/1000)}"></i>`).join('')}</div><div class="mu" style="display:flex;justify-content:space-between;margin-top:6px">${days.map(d=>`<span>${d[0]}</span>`).join('')}</div></div></div>
 <div class="lyact"><button class="btn" data-s="reset">Clear listening history</button></div>`,true)+dd('play','Playback',`<label class="sw"><input type="checkbox" id="auto"${AUTO.v?' checked':''}><span></span>Autoplay when the queue ends</label><p>When nothing is left in your queue, Cadence keeps going with songs you’re likely to want: the same artist, album or genre, plus favorites and the ones you play most.</p><p>With shuffle on, it picks random songs from your whole library instead.</p>
+<label class="sw" style="margin-top:14px"><input type="checkbox" id="shufall"${SHF.all?' checked':''}><span></span>Shuffle my whole library</label>
+<p>Shuffle plays every song in your library once, in random order, before any song repeats. Turn it off to shuffle only the list you started from.</p>
 <label class="sw" style="margin-top:14px"><input type="checkbox" id="xfon"${XF.on?' checked':''}><span></span>Auto-mix songs (crossfade)</label>
 <p>Blends the end of each song into the start of the next, skips silence at the joins, and never leaves a gap. It uses the sound engine, which can stop music when the screen locks on some phones. Turn it off if that happens.</p>
 <label class="amr"><span>Mix length</span><input type="range" id="xft" min="1" max="12" step="1" value="${XF.t}" style="--p:${(XF.t-1)/11*100}%"><em>${XF.t} s</em></label>
@@ -1302,6 +1318,7 @@ function renderDiscover(){
 }
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&view.t==='discover')dsSearch($('#q').value)});
 $('#body').addEventListener('change',e=>{if(e.target.id==='onl')setOnline(e.target.checked);else if(e.target.id==='auto'){AUTO.v=e.target.checked;ls('autoplay',AUTO.v);toast(AUTO.v?'Autoplay on':'Autoplay off')}
+ else if(e.target.id==='shufall'){SHF.all=e.target.checked;ls('shufall',SHF.all);nextLib=null;nextPick=-1;toast(SHF.all?'Shuffle uses your whole library':'Shuffle stays in the current list')}
  else if(e.target.id==='xfon'){XF.on=e.target.checked;ls('xf',XF);if(XF.on)amApply();toast(XF.on?'Auto-mix on':'Auto-mix off')}
  else if(e.target.id==='keep'){KEEP.v=e.target.checked;ls('keep',KEEP.v);kaSync();toast(KEEP.v?'Controls will stay when paused':'Controls may disappear when paused')}
  else if(e.target.id==='agg'){AGG.on=e.target.checked;ls('agg',AGG.on);kaSync();aggBeat();if(AGG.on)aggPoke();toast(AGG.on?'Aggressive mode on':'Aggressive mode off')}
@@ -1579,7 +1596,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v21';
+const VER='v22';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
