@@ -318,11 +318,12 @@ body.drag::after{animation:pop .25s ease}
 .mix .amr{grid-template-columns:62px 1fr 64px;gap:8px}
 @media(max-width:560px){.mix .amr{grid-template-columns:1fr 60px}.mix .amr span{grid-column:1/3}}
 .mix .btn{padding:8px 12px;font-size:14px}
+.lysrc{color:var(--mute);font-size:12px;padding:10px 0 0}
 </style>
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v22</small></div>
+ <div class="brand">Cadence <small>v23</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -991,9 +992,9 @@ function renderLyrics(edit){
  if(!cur){lyr={sync:false,lines:[]};e.innerHTML='<div class="lyempty">Nothing is playing</div>';return}
  if(edit){e.classList.remove('plain');e.innerHTML=`<textarea id="lyta" placeholder="Paste lyrics here. Lines that start with [mm:ss.xx] scroll in time with the song.">${esc(cur.lyrics||'')}</textarea><div class="lyact"><button class="btn pri" data-y="save">Done</button></div>`;return}
  lyr=cur.lyrics?parseLrc(cur.lyrics):{sync:false,lines:[]};
- if(!lyr.lines.length){e.classList.remove('plain');e.innerHTML='<div class="lyempty"><b>No lyrics for this song yet</b><span>Paste them in, import an .lrc file, or look them up online.</span><div class="lyact"><button class="btn pri" data-y="edit">Add lyrics</button><button class="btn" data-y="import">Import .lrc</button><button class="btn" data-y="find">Find online</button><button class="btn" data-y="spotify">Open in Spotify</button></div></div>';return}
+ if(!lyr.lines.length){e.classList.remove('plain');e.innerHTML='<div class="lyempty"><b>No lyrics for this song yet</b><span>Paste them in, import an .lrc file, or look them up online.</span><div class="lyact"><button class="btn pri" data-y="edit">Add lyrics</button><button class="btn" data-y="import">Import .lrc</button><button class="btn" data-y="find">Find online</button></div></div>';return}
  e.classList.toggle('plain',!lyr.sync);
- e.innerHTML=lyr.lines.map((l,i)=>`<p class="l" data-i="${i}">${esc(l.x)||(lyr.sync?'♪':'&nbsp;')}</p>`).join('')+'<div class="lyact" style="flex-wrap:wrap"><button class="btn" data-y="edit">Edit lyrics</button>'+(lyr.sync?'<button class="btn" data-y="early" title="Use if lyrics show up too late">Lyrics earlier</button><button class="btn" data-y="later" title="Use if lyrics show up too early">Lyrics later</button>'+((cur.lyoff||0)?'<button class="btn" data-y="zero">Reset sync ('+(cur.lyoff>0?'+':'')+cur.lyoff.toFixed(2)+'s)</button>':''):'')+'</div>';
+ e.innerHTML=lyr.lines.map((l,i)=>`<p class="l" data-i="${i}">${esc(l.x)||(lyr.sync?'♪':'&nbsp;')}</p>`).join('')+(cur.lysrc?'<div class="lysrc">Lyrics from '+esc(cur.lysrc)+'</div>':'')+'<div class="lyact" style="flex-wrap:wrap"><button class="btn" data-y="edit">Edit lyrics</button><button class="btn" data-y="find">Search again</button>'+(lyr.sync?'<button class="btn" data-y="here" title="Tap at the moment the singing starts">Vocals start now</button><button class="btn" data-y="early" title="Use if lyrics show up too late">Lyrics earlier</button><button class="btn" data-y="later" title="Use if lyrics show up too early">Lyrics later</button>'+((cur.lyoff||0)?'<button class="btn" data-y="zero">Reset sync ('+(cur.lyoff>0?'+':'')+cur.lyoff.toFixed(2)+'s)</button>':''):'')+'</div>';
  if(lyr.sync)hilite(true);
 }
 const lyClean=s=>String(s||'').replace(/\s*[\(\[][^\)\]]*\b(?:feat|ft|with|remaster(?:ed)?|live|version|edit|mix|radio|explicit|deluxe|bonus|mono|stereo)\b[^\)\]]*[\)\]]/gi,'').replace(/\s+-\s+.*\b(?:remaster(?:ed)?|version|edit|mix|live|mono|stereo)\b.*$/i,'').replace(/\s+/g,' ').trim();
@@ -1002,38 +1003,52 @@ async function jget(url,ms=9000){
  const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
  try{const r=await fetch(url,{signal:c.signal});if(!r.ok)return null;return await r.json()}finally{clearTimeout(t)}
 }
-// pick the result whose length matches this file, so synced timings line up
-function lyPick(list,dur){
- const ok=(list||[]).filter(d=>d&&(d.syncedLyrics||d.plainLyrics));
+// pick the version whose length is closest to this file, so the timings line up with its intro
+const lyNorm=x=>lyClean(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function lyPick(list,dur,title){
+ const nt=lyNorm(title);
+ const ok=(list||[]).filter(d=>d&&(d.syncedLyrics||d.plainLyrics)&&(!d.trackName||!nt||lyNorm(d.trackName).includes(nt)||nt.includes(lyNorm(d.trackName))));
  const gap=d=>dur&&d.duration?Math.abs(d.duration-dur):0;
- const near=ok.filter(d=>gap(d)<=6).sort((a,b)=>(!!b.syncedLyrics-!!a.syncedLyrics)||(gap(a)-gap(b)));
- if(near[0])return near[0];
+ const syn=ok.filter(d=>d.syncedLyrics).sort((x,y)=>gap(x)-gap(y));
+ if(syn[0]&&gap(syn[0])<=12)return syn[0];
  const p=ok.find(d=>d.plainLyrics);
  return p?{plainLyrics:p.plainLyrics}:null;
 }
 async function findLyrics(){
  if(!cur)return;
  if(!ONL.v)return toast('Turn on online features in Settings first');
- toast('Searching…');
- const t=cur,dur=Math.round(t.dur||0),P=o=>new URLSearchParams(o),L='https://lrclib.net/api/';
+ toast('Searching LRCLIB…');
+ const t=cur,dur=(isFinite(au.duration)&&au.duration>0?au.duration:t.dur)||0,P=o=>new URLSearchParams(o),L='https://lrclib.net/api/';
  const ct=lyClean(t.title),arts=[...new Set([lyClean(t.artist),lyFirst(t.artist)].filter(Boolean))];
- let found=null,tried=0,failed=0;
- const attempt=async fn=>{if(found)return;tried++;try{const d=await fn();if(d)found=d}catch{failed++}};
- const gq=(a,n,al)=>{const o={artist_name:a,track_name:n};if(al)o.album_name=al;if(dur)o.duration=dur;return L+'get?'+P(o)};
- await attempt(async()=>lyPick([await jget(gq(t.artist,t.title,t.album))],dur));
+ let found=null,tried=0,failed=0,src='LRCLIB';
+ const attempt=async fn=>{if(found&&found.syncedLyrics)return;tried++;try{const d=await fn();if(d&&(!found||d.syncedLyrics))found=d}catch{failed++}};
+ const gq=(a,n,al)=>{const o={artist_name:a,track_name:n};if(al)o.album_name=al;if(dur)o.duration=Math.round(dur);return L+'get?'+P(o)};
+ await attempt(async()=>lyPick([await jget(gq(t.artist,t.title,t.album))],dur,ct));
  for(const fa of arts){
-  await attempt(async()=>lyPick([await jget(gq(fa,ct))],dur));
-  await attempt(async()=>lyPick(await jget(L+'search?'+P({track_name:ct,artist_name:fa})),dur));
-  await attempt(async()=>lyPick(await jget(L+'search?'+P({q:(fa+' '+ct).trim()})),dur));
+  await attempt(async()=>lyPick([await jget(gq(fa,ct))],dur,ct));
+  await attempt(async()=>lyPick(await jget(L+'search?'+P({track_name:ct,artist_name:fa})),dur,ct));
+  await attempt(async()=>lyPick(await jget(L+'search?'+P({q:(fa+' '+ct).trim()})),dur,ct));
  }
- for(const fa of arts)await attempt(async()=>{
+ if(!found)for(const fa of arts)await attempt(async()=>{
   const d=await jget('https://api.lyrics.ovh/v1/'+encodeURIComponent(fa)+'/'+encodeURIComponent(ct),12000);
-  return d&&d.lyrics?{plainLyrics:String(d.lyrics).replace(/\r/g,'').trim()}:null;
+  if(d&&d.lyrics){src='lyrics.ovh (not timed)';return{plainLyrics:String(d.lyrics).replace(/\r/g,'').trim()}}
+  return null;
  });
  if(cur!==t)return;
  const l=found&&(found.syncedLyrics||found.plainLyrics);
- if(!l)return toast(failed>=tried?'Needs an internet connection':'No lyrics found online. Try “Open in Spotify”, or paste them in');
- t.lyrics=l;await put('tracks',t);renderLyrics();toast(found.syncedLyrics?'Synced lyrics added':'Lyrics added (not timed)');
+ if(!l)return toast(failed>=tried?'Needs an internet connection':'No lyrics found online. You can paste them in or import an .lrc file');
+ t.lyrics=l;t.lysrc=src;t.lyoff=0;
+ let note='';
+ if(found.syncedLyrics){
+  const g=found.duration?dur-found.duration:0;
+  if(Math.abs(g)>.6){
+   let sil=0;try{await loadEnv(t.id);sil=(EDGE.get(t.id)||{}).a||0}catch{}
+   if(g>0&&sil>.4&&Math.abs(sil-g)<2.5){t.lyoff=-Math.round(sil*100)/100;note=` and moved ${sil.toFixed(1)}s for the extra intro`}
+   else if(Math.abs(g)>2)note=`. This file is ${Math.abs(g).toFixed(0)}s ${g>0?'longer':'shorter'} than that version, so use “Vocals start now” if lines are off`;
+  }
+ }
+ await put('tracks',t);renderLyrics();
+ toast(found.syncedLyrics?'Synced lyrics added'+note:'Lyrics added (not timed)');
 }
 function renderQueue(){
  const e=$('#que');
@@ -1099,7 +1114,7 @@ $('#lyr').onclick=async e=>{
  else if(y==='find')findLyrics();
  else if(y==='early'||y==='later'){cur.lyoff=Math.round(((cur.lyoff||0)+(y==='early'?.25:-.25))*100)/100;await put('tracks',cur);renderLyrics()}
  else if(y==='zero'){cur.lyoff=0;await put('tracks',cur);renderLyrics()}
- else if(y==='spotify')window.open('https://open.spotify.com/search/'+encodeURIComponent((cur.artist+' '+cur.title).trim()),'_blank','noopener');
+ else if(y==='here'){const f=lyr.lines.find(l=>l.x&&l.t!=null);if(f){cur.lyoff=Math.round((f.t-au.currentTime-.15)*100)/100;await put('tracks',cur);renderLyrics();toast('Lyrics synced to this moment')}}
 };
 $('#fl').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f||!cur)return;cur.lyrics=(await f.text()).trim();await put('tracks',cur);renderLyrics()};
 let lyT;
@@ -1596,7 +1611,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v22';
+const VER='v23';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
 let want=false,hideAt=0;
