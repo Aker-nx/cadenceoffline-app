@@ -323,7 +323,7 @@ body.drag::after{animation:pop .25s ease}
 </head>
 <body>
 <aside>
- <div class="brand">Cadence <small>v23</small></div>
+ <div class="brand">Cadence <small>v24</small></div>
  <button class="nav" data-v="home"><i data-ic="home"></i><span>Home</span></button>
  <button class="nav" data-v="songs"><i data-ic="note"></i><span>Songs</span></button>
  <button class="nav" data-v="albums"><i data-ic="disc"></i><span>Albums</span></button>
@@ -1611,10 +1611,10 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){progSync(
 addEventListener('pageshow',()=>{progSync();if(!au.paused)kick()});
 
 /* ---------- Background player ---------- */
-const VER='v23';
+const VER='v24';
 au.setAttribute('playsinline','');au.setAttribute('webkit-playsinline','');au.setAttribute('x-webkit-airplay','allow');
 au.style.display='none';document.body.appendChild(au);
-let want=false,hideAt=0;
+let want=false,hideAt=0,wLast=0,wUser=0,wActT=0,wPauseT=0;
 const _pause=au.pause.bind(au);
 au.pause=()=>{want=false;_pause()};
 au.addEventListener('play',()=>{want=true});
@@ -1629,13 +1629,48 @@ const MSN='mediaSession' in navigator?navigator.mediaSession:null;
 function regHandlers(){
  if(!MSN)return;
  const H=(a,f)=>{try{MSN.setActionHandler(a,f)}catch{}};
- H('play',()=>mediaPlay());
- H('pause',()=>au.pause());
+ H('play',()=>wCmd('play'));
+ H('pause',()=>wCmd('pause'));
  H('previoustrack',()=>$('#prev').click());
  H('nexttrack',()=>step(1));
  H('seekto',d=>{au.currentTime=d.seekTime});
- H('stop',()=>au.pause());
+ H('stop',()=>wCmd('stop'));
 }
+/* ---------- Widget / lock-screen play & pause ---------- */
+// The silent keep-alive track is always playing, so the phone's widget can believe music is playing
+// when it is paused (and the reverse). So a widget press is treated as a real toggle of the MUSIC,
+// whatever the widget thinks, and one press is only ever acted on once.
+function userPause(){wUser=Date.now();au.pause()}
+function wCmd(a){
+ const now=Date.now();wActT=now;
+ if(a==='stop'){userPause();return}
+ if(now-wLast<400)return; // one press can arrive as an action and as a pause on the silent track
+ wLast=now;
+ if(a==='play'){if(au.paused)mediaPlay();return}
+ if(a==='pause'){
+  if(!au.paused){userPause();return}
+  // already paused, yet the widget showed "playing": that press means play
+  if((KEEP.v||AGG.on)&&cur&&now-wUser>700)mediaPlay();
+  return;
+ }
+ if(a==='toggle'){
+  if(au.paused){if(!want&&cur&&!au.ended)mediaPlay()}
+  else userPause();
+ }
+}
+// the phone paused the music itself: a widget press (user pause) or a call/alarm (interruption)
+function nativePause(){
+ wPauseT=Date.now();
+ setTimeout(()=>{
+  if(!au.paused||!want||au.ended||!cur)return;
+  const AS=navigator.audioSession;
+  if(hadInt||(AS&&AS.state==='interrupted'))return;
+  if(document.hidden&&Date.now()-hideAt<2500)return;
+  if(!AS&&Date.now()-wActT>1500)return;
+  want=false;wUser=Date.now();syncMS();paint();
+ },120);
+}
+au.addEventListener('pause',()=>{if(want)nativePause()});
 function syncMS(){
  if(!MSN)return;
  try{
@@ -1690,8 +1725,12 @@ async function mediaPlay(){
 // the silent loop is never paused by Cadence, so if it gets paused, a widget button was pressed: start the music at once
 ka.addEventListener('pause',()=>{
  if(kaOwn||!(KEEP.v||AGG.on)||!cur)return;
- if(au.paused){if(!want&&!au.ended)mediaPlay()}
- else setTimeout(()=>{if(!au.paused)au.pause()},150);
+ setTimeout(()=>{
+  if(kaOwn)return;
+  const AS=navigator.audioSession;
+  if(hadInt||(AS&&AS.state==='interrupted'))return;
+  wCmd('toggle');
+ },100);
  setTimeout(kaSync,40);
 });
 setInterval(kaSync,2000);
@@ -1706,6 +1745,7 @@ document.addEventListener('visibilitychange',kaSync);addEventListener('pageshow'
 // Aggressive mode: take the audio back every time something else interrupts it
 function aggPoke(){
  if(!AGG.on||!want||!cur||au.ended)return;
+ if(Date.now()-wPauseT<400)return; // give a widget pause time to register before taking audio back
  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch{}
  if(au.paused)au.play().catch(()=>{});
  if(amCtx&&amCtx.state!=='running')amCtx.resume().catch(()=>{});
